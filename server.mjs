@@ -28,7 +28,15 @@ export function loadToken(env = process.env) {
   return { token, created: true, file };
 }
 
-export async function createServer({ vaultPath, token, allowedHosts = [], refreshMs = 60_000, stateFile = null }) {
+/** Optional ~/.config/vault-discovery/config.json:  { "ignoreFolders": ["Evernote/Recipes"] } — hides folders from the digest only. */
+export function loadConfig(file = process.env.VAULT_CONFIG || path.join(os.homedir(), '.config', 'vault-discovery', 'config.json')) {
+  try {
+    const c = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return { ignoreFolders: Array.isArray(c.ignoreFolders) ? c.ignoreFolders.filter((x) => typeof x === 'string') : [] };
+  } catch { return { ignoreFolders: [] }; }
+}
+
+export async function createServer({ vaultPath, token, allowedHosts = [], refreshMs = 60_000, stateFile = null, config = {} }) {
   const vault = new Vault(vaultPath);
   let index;
   const rebuild = async () => { if (await vault.refresh() || !index) index = new SearchIndex(vault.all()); };
@@ -45,7 +53,7 @@ export async function createServer({ vaultPath, token, allowedHosts = [], refres
     fs.writeFileSync(stateFile + '.tmp', JSON.stringify({ dismissed: obj }), { mode: 0o600 });
     fs.renameSync(stateFile + '.tmp', stateFile);
   };
-  const ctx = { state: () => ({ vault, index }), dismissed: () => dismissed };
+  const ctx = { state: () => ({ vault, index }), dismissed: () => dismissed, config: () => config };
 
   const tokenHash = sha(token);
   const hosts = new Set(['localhost', '127.0.0.1', '[::1]', ...allowedHosts.map((h) => h.toLowerCase())]);
@@ -125,7 +133,7 @@ export async function createServer({ vaultPath, token, allowedHosts = [], refres
       const { index: ix } = ctx.state();
       switch (url.pathname) {
         case '/api/search': return send(res, 200, ix.search((q.get('q') ?? '').slice(0, 300), { limit: Math.min(50, Number(q.get('limit')) || 25) }));
-        case '/api/digest': return send(res, 200, buildDigest(vault.all(), ix, undefined, undefined, dismissed));
+        case '/api/digest': return send(res, 200, buildDigest(vault.all(), ix, undefined, undefined, dismissed, config));
         case '/api/tags': return send(res, 200, ix.tags());
         case '/api/note': {
           const p = vault.safePath(q.get('path'));
@@ -148,7 +156,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const host = process.env.HOST || '127.0.0.1';
   const port = Number(process.env.PORT || 47821);
   const allowedHosts = (process.env.ALLOWED_HOSTS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  const { server, vault } = await createServer({ vaultPath, token, allowedHosts, stateFile: process.env.VAULT_STATE_FILE || path.join(os.homedir(), '.config', 'vault-discovery', 'state.json') });
+  const { server, vault } = await createServer({ vaultPath, token, allowedHosts, config: loadConfig(), stateFile: process.env.VAULT_STATE_FILE || path.join(os.homedir(), '.config', 'vault-discovery', 'state.json') });
   server.on('error', (e) => {
     console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use by another app. Pick a free one: PORT=51234 node server.mjs` : e.message);
     process.exit(1);

@@ -52,7 +52,9 @@ test('attention ranks due items first, surfaces actions/dates/flags, skips stale
   assert.ok(labels.some((l) => l.startsWith('action item|Send contract to Acme')));
   assert.ok(labels.some((l) => l.startsWith('follow-up|waiting on legal reply')));
   assert.ok(labels.some((l) => l.startsWith('date in 3 days|Contract signing')));
-  assert.ok(!labels.some((l) => l.includes('Ancient action') || l.includes('File taxes') || l.includes('Random old thing')));
+  assert.ok(!labels.some((l) => l.includes('File taxes') || l.includes('Random old thing')));
+  // few recent items, so the window widens to include the 2024 action item, labelled with its age
+  assert.ok(labels.some((l) => /^action item · 2y ago\|Ancient action/.test(l)));
   assert.equal(d.stats.overdueOld, 1);
   const dismissed = new Map([[d.attention[0].key, Infinity]]);
   assert.ok(!buildDigest(notes, idx, '2026-12-01', NOW, dismissed).attention.some((a) => a.text === 'Pay invoice'));
@@ -95,4 +97,21 @@ test('template checklists repeated across notes are ignored; other task styles a
   assert.deepEqual(d.attention.map((a) => a.text).sort(), ['Book flights', 'Call the accountant', 'Draft proposal']);
   assert.equal(d.piles.length, 1);
   assert.equal(d.openLoops.length, 0);
+});
+
+test('quiet vault: window widens and labels age; dumps and ignored folders are skipped; empty tasks dropped', async () => {
+  const { dir, w } = mk();
+  for (let i = 0; i < 10; i++) w(`meetings/2026-0${(i % 6) + 1}-1${i}-m${i}.md`, `## Next steps\n- Follow through on item ${i}\n`);
+  w('Dump.md', Array.from({ length: 60 }, (_, i) => `- [ ] dump ${i}`).join('\n') + '\n## Next steps\n- dump action\n', '2026-06-01T10:00:00Z');
+  w('Recipes/Pasta.md', '- [ ] Buy flour ⏫\n', '2026-06-01T10:00:00Z');
+  w('Empty.md', '- [ ] \n- [ ]\n', '2026-06-01T10:00:00Z');
+  const v = new Vault(dir); await v.refresh();
+  const notes = v.all(), idx = new SearchIndex(notes);
+  assert.equal(notes.find((n) => n.title === 'Empty').tasks.length, 0);
+  const d = buildDigest(notes, idx, '2026-12-01', NOW, new Map(), { ignoreFolders: ['recipes'] });
+  const texts = d.attention.map((a) => a.text);
+  assert.ok(texts.some((x) => x.startsWith('Follow through')));
+  assert.ok(d.attention.every((a) => /month|y ago/.test(a.label)));
+  assert.ok(!texts.includes('dump action') && !texts.includes('Buy flour'));
+  assert.equal(buildDigest(notes, idx, '2026-12-01', NOW).attention.some((a) => a.text === 'Buy flour'), true);
 });

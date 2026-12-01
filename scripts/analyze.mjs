@@ -24,6 +24,8 @@ const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '-');
 const count = (arr, f) => { const m = new Map(); for (const x of arr) { const k = f(x); m.set(k, (m.get(k) ?? 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); };
 
 console.log(`Notes: ${notes.length}   with a real date: ${notes.length - [...when.values()].filter((x) => x == null).length}   bulk-touched: ${bulkNotes}`);
+const dated = [...when.values()].filter((x) => x != null).sort((a, b) => b - a);
+console.log(`Newest real-dated note: ${dated.length ? new Date(dated[0]).toISOString().slice(0, 10) : 'none'}   notes dated in the last 90 days: ${dated.filter((x) => Date.now() - x < 90 * 864e5).length}`);
 console.log(`Open checkbox tasks: ${open.length}   template (same text in 4+ notes): ${tpl.length} (${pct(tpl.length, open.length)})   remaining: ${real.length}`);
 console.log(`Remaining tasks with a due date: ${real.filter((k) => k.due).length}   flagged: ${real.filter((k) => k.flag).length}`);
 console.log(`Remaining tasks in notes with a real date: ${real.filter((k) => when.get(k.n.path) != null).length}   in last 60 days: ${real.filter((k) => when.get(k.n.path) != null && Date.now() - when.get(k.n.path) < 60 * 864e5).length}`);

@@ -59,6 +59,11 @@ node scripts/analyze.mjs "/path/to/vault"
 
 Add `--samples` to include a few task lines and file paths.
 
+Folders you never want in the digest (recipes, shopping lists, imported notebooks) can be hidden, while staying searchable, in
+`~/.config/vault-discovery/config.json`: `{ "ignoreFolders": ["Evernote/Rasmus Mencke's Recipe's"] }`. Restart to apply.
+When few items are recent, the window widens (30, 90, 365 days) and items are labelled with their age. Notes holding more
+than 50 unchecked boxes are treated as dumps and left out.
+
 ## The access token
 
 It is a long-lived password, not a one-time code. It lives in `~/.config/vault-discovery/token` (readable only by you).
