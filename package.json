@@ -1,0 +1,12 @@
+{
+  "name": "vault-discovery",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fast search, discovery and daily digest over an Obsidian vault, with a web UI and an authenticated MCP endpoint.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,24 @@
+:root { --bg:#fff; --fg:#1c1c22; --mut:#6b6b78; --line:#e4e4ea; --card:#f6f6f9; --acc:#6d4aff; --warn:#d6336c; --mark:#fff2a8; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg:#17171c; --fg:#ececf1; --mut:#9a9aa8; --line:#2c2c36; --card:#1f1f27; --acc:#9b86ff; --warn:#ff6b9a; --mark:#5a4d00; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,sans-serif; padding-bottom:env(safe-area-inset-bottom); }
+header { position:sticky; top:0; z-index:2; background:var(--bg); padding:10px 12px; padding-top:calc(10px + env(safe-area-inset-top)); border-bottom:1px solid var(--line); }
+#q { width:100%; font:inherit; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+#q:focus { outline:2px solid var(--acc); }
+main { max-width:860px; margin:0 auto; padding:12px; }
+h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:22px 0 8px; }
+.card { display:block; width:100%; text-align:left; background:var(--card); border:1px solid var(--line); color:inherit; font:inherit; border-radius:12px; padding:10px 12px; margin:0 0 8px; cursor:pointer; }
+.card:hover, .card.sel { border-color:var(--acc); }
+.t { font-weight:600; } .p { color:var(--mut); font-size:.8rem; } .s { color:var(--mut); font-size:.9rem; margin-top:2px; }
+.row { display:flex; gap:8px; align-items:baseline; justify-content:space-between; }
+.due { font-size:.75rem; padding:1px 7px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; } .due.over { color:var(--warn); border-color:var(--warn); }
+mark { background:var(--mark); color:inherit; border-radius:3px; }
+.tag { display:inline-block; font-size:.75rem; color:var(--acc); background:none; border:0; padding:0 6px 0 0; cursor:pointer; font-family:inherit; }
+.stats { color:var(--mut); font-size:.85rem; } .empty { color:var(--mut); padding:24px 0; text-align:center; }
+#note { position:fixed; inset:0; background:var(--bg); overflow:auto; z-index:5; padding:calc(12px + env(safe-area-inset-top)) 16px 40px; }
+#note .inner { max-width:760px; margin:0 auto; } #note h1 { margin:.4em 0 .2em; font-size:1.5rem; }
+#note .body h3 { margin:1.2em 0 .3em; } #note .body p { margin:.35em 0; white-space:pre-wrap; word-break:break-word; }
+.close { background:var(--card); border:1px solid var(--line); color:var(--fg); border-radius:10px; padding:8px 14px; font:inherit; cursor:pointer; }
+.wl { color:var(--acc); background:none; border:0; padding:0; font:inherit; cursor:pointer; text-decoration:underline; } .wl.dead { color:var(--mut); cursor:default; text-decoration:none; }
+.task { color:var(--mut); }
+@media (min-width: 1000px) { #note { left:auto; width:min(560px,45vw); border-left:1px solid var(--line); box-shadow:-8px 0 30px #0003; } }
