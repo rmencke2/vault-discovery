@@ -22,6 +22,24 @@ First start generates an access token, saves it to `~/.config/vault-discovery/to
 Open http://localhost:47821 and paste it. Press `/` or ⌘K to search. Changes in the vault are picked up every
 60 s (or `POST /api/reindex`).
 
+## Auto-start on a Mac (launchd)
+
+Nothing is listening until the server runs on *your* computer; this keeps it running from login onwards.
+
+```bash
+git clone https://github.com/rmencke2/vault-discovery ~/vault-discovery && cd ~/vault-discovery
+./scripts/install-launchd.sh "$HOME/Documents/MyVault"
+```
+
+It writes `~/Library/LaunchAgents/com.vault-discovery.plist`, starts the agent, waits for it to answer and prints
+the URL and your token. It restarts automatically if it crashes. Logs: `~/Library/Logs/vault-discovery/`.
+Re-run the script to change the vault, or with `PORT=…` / `ALLOWED_HOSTS=…` (Tailscale hostname) to change settings.
+Remove it with `./scripts/install-launchd.sh --uninstall`. If you move the repo folder, re-run the installer.
+
+If the logs show `EPERM`/"operation not permitted" and the vault is in Documents, Desktop or iCloud Drive,
+macOS is blocking `node` from reading it: System Settings → Privacy & Security → Full Disk Access → add the
+`node` binary (`which node`), then `launchctl kickstart -k gui/$(id -u)/com.vault-discovery`.
+
 ## Security model
 
 - Every `/api/*` and `/mcp` call needs `Authorization: Bearer <token>` (constant-time compare; 20 failures
