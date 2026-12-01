@@ -156,7 +156,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   server.listen(port, host, () => {
     console.log(`Indexed ${vault.notes.size} notes from ${vault.root}`);
     console.log(`Listening on http://${host}:${port}  (UI at /, MCP at /mcp)`);
-    if (created) console.log(`\nNew access token (saved to ${file}):\n  ${token}\n`);
+    if (created) console.log(`\nNew access token (saved to ${file}):\n  ${token}\nSign-in link: http://localhost:${port}/#token=${token}\n`);
     else console.log(file ? `Access token is in ${file}` : 'Access token taken from VAULT_TOKEN');
     if (host !== '127.0.0.1' && host !== 'localhost') console.log('WARNING: listening beyond localhost. Put TLS in front of it (see README) — the token is sent in a header.');
   });

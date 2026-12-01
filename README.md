@@ -51,7 +51,7 @@ macOS is blocking `node` from reading it: System Settings → Privacy & Security
 ## The access token
 
 It is a long-lived password, not a one-time code. It lives in `~/.config/vault-discovery/token` (readable only by you).
-Each browser asks for it once and remembers it. Keep a copy in your password manager (needed for your phone and other
+Each browser asks for it once and remembers it. The installer opens a sign-in link, `http://localhost:47821/#token=…`; to sign in another browser, paste that link there (the part after `#` never reaches the server or any log, and is removed from the address bar after use). Treat the link like the password. Keep a copy in your password manager (needed for your phone and other
 computers, and for the MCP command). Lost it? `cat ~/.config/vault-discovery/token`. To rotate it:
 `rm ~/.config/vault-discovery/token && launchctl kickstart -k gui/$(id -u)/com.vault-discovery`, then `cat` the new one
 and sign in again everywhere. Snoozed and dismissed items are kept in `~/.config/vault-discovery/state.json`

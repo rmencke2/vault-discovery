@@ -5,6 +5,11 @@ const main = $('#main'), qEl = $('#q'), noteEl = $('#note');
 let token = localStorage.getItem('vd_token') || '';
 let sel = -1, timer = null, seq = 0;
 
+// Sign-in link: http://localhost:47821/#token=…  The part after # is never sent to the server or logged;
+// it is stored in this browser and removed from the address bar straight away.
+const fromLink = /^#token=([\w-]{24,})$/.exec(location.hash);
+if (fromLink) { token = fromLink[1]; localStorage.setItem('vd_token', token); history.replaceState(null, '', location.pathname + location.search); }
+
 function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {

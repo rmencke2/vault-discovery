@@ -72,8 +72,16 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
   curl -fsS "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1 && { UP=1; break; }; sleep 1
 done
 if [[ "${UP:-0}" == 1 ]]; then
+  TOKEN="$(cat "$TOKEN_FILE" 2>/dev/null || true)"
   echo "Running: http://localhost:$PORT"
-  echo "Access token: $(cat "$TOKEN_FILE" 2>/dev/null || echo "(see $TOKEN_FILE)")"
+  if [[ -n "$TOKEN" ]]; then
+    LINK="http://localhost:$PORT/#token=$TOKEN"
+    echo "Sign-in link (stores the token in that browser, then hides it): $LINK"
+    echo "Token, for your password manager: $TOKEN"
+    [[ -z "${NO_OPEN:-}" ]] && command -v open >/dev/null && open "$LINK"
+  else
+    echo "Access token: see $TOKEN_FILE"
+  fi
   echo "Logs: $LOGDIR   Remove: $0 --uninstall"
 else
   echo "Installed, but it is not answering on port $PORT. Check: tail $LOGDIR/err.log $LOGDIR/out.log" >&2
