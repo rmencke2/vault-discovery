@@ -79,3 +79,20 @@ test('dismiss API persists to the state file and validates input', async () => {
   assert.equal(fs.statSync(stateFile).mode & 0o077, 0);
   server.close(); fs.rmSync(stateFile);
 });
+
+test('template checklists repeated across notes are ignored; other task styles are found', async () => {
+  const { dir, w } = mk();
+  const tpl = '- [ ] Share feedback\n- [ ] Set goals\n';
+  for (const p of ['luke', 'martin', 'david', 'wes']) w(`people/${p}.md`, tpl, '2026-11-29T10:00:00Z');
+  w('Real.md', '- [/] Draft proposal ⏫\n- [-] Cancelled thing\nTODO: Call the accountant ⏫\n☐ Book flights ⏫\nlowercase todo: prose here\n', '2026-11-29T10:00:00Z');
+  const v = new Vault(dir); await v.refresh();
+  const notes = v.all(), idx = new SearchIndex(notes);
+  const r = notes.find((n) => n.title === 'Real');
+  assert.deepEqual(r.tasks.filter((k) => !k.done).map((k) => k.text.replace(' ⏫', '')), ['Draft proposal', 'Call the accountant', 'Book flights']);
+  const d = buildDigest(notes, idx, '2026-12-01', NOW);
+  assert.equal(d.stats.templateTasks, 8);
+  assert.equal(d.stats.openTasks, 3);
+  assert.deepEqual(d.attention.map((a) => a.text).sort(), ['Book flights', 'Call the accountant', 'Draft proposal']);
+  assert.equal(d.piles.length, 1);
+  assert.equal(d.openLoops.length, 0);
+});

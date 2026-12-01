@@ -48,6 +48,17 @@ If the logs show `EPERM`/"operation not permitted" and the vault is in Documents
 macOS is blocking `node` from reading it: System Settings → Privacy & Security → Full Disk Access → add the
 `node` binary (`which node`), then `launchctl kickstart -k gui/$(id -u)/com.vault-discovery`.
 
+## Tuning "Needs your attention"
+
+Template checklists (the same unchecked task in 4 or more notes) are ignored. Recognised to-do styles: `- [ ]`, `- [/]` (in progress),
+`- [>]`, `TODO: …`, `ACTION: …`, `☐ …`. To see how to-dos look in your vault (counts only, no note text):
+
+```bash
+node scripts/analyze.mjs "/path/to/vault"
+```
+
+Add `--samples` to include a few task lines and file paths.
+
 ## The access token
 
 It is a long-lived password, not a one-time code. It lives in `~/.config/vault-discovery/token` (readable only by you).
