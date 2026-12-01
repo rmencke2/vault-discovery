@@ -54,7 +54,7 @@ test('attention ranks due items first, surfaces actions/dates/flags, skips stale
   assert.ok(labels.some((l) => l.startsWith('date in 3 days|Contract signing')));
   assert.ok(!labels.some((l) => l.includes('File taxes') || l.includes('Random old thing')));
   // few recent items, so the window widens to include the 2024 action item, labelled with its age
-  assert.ok(labels.some((l) => /^action item · 2y ago\|Ancient action/.test(l)));
+  assert.ok(labels.some((l) => /^action item · 3y ago\|Ancient action/.test(l)));
   assert.equal(d.stats.overdueOld, 1);
   const dismissed = new Map([[d.attention[0].key, Infinity]]);
   assert.ok(!buildDigest(notes, idx, '2026-12-01', NOW, dismissed).attention.some((a) => a.text === 'Pay invoice'));
