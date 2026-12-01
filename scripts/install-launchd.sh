@@ -63,9 +63,22 @@ if (( PRINT )); then plist; exit 0; fi
 mkdir -p "$LOGDIR" "$(dirname "$PLIST")"
 plist > "$PLIST"
 chmod 644 "$PLIST"
+loaded() { launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1; }
+# Unload any previous copy and wait until launchd has really let go of it; bootstrapping too early fails with
+# "Bootstrap failed: 5: Input/output error".
 launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
-launchctl bootstrap "$DOMAIN" "$PLIST"
-launchctl kickstart -k "$DOMAIN/$LABEL"
+for _ in $(seq 1 20); do loaded || break; sleep 0.5; done
+STARTED=0
+for _ in 1 2 3 4 5; do
+  if launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null; then STARTED=1; break; fi
+  sleep 2
+done
+if (( ! STARTED )); then
+  echo "launchctl bootstrap kept failing; trying the older load method..." >&2
+  launchctl unload "$PLIST" 2>/dev/null || true
+  launchctl load -w "$PLIST" || { echo "Could not load the agent. Try: launchctl bootout $DOMAIN/$LABEL; sleep 3; launchctl bootstrap $DOMAIN $PLIST" >&2; exit 1; }
+fi
+launchctl kickstart -k "$DOMAIN/$LABEL" 2>/dev/null || true
 
 TOKEN_FILE="${VAULT_TOKEN_FILE:-$HOME/.config/vault-discovery/token}"
 for _ in 1 2 3 4 5 6 7 8 9 10; do
