@@ -22,3 +22,6 @@ mark { background:var(--mark); color:inherit; border-radius:3px; }
 .wl { color:var(--acc); background:none; border:0; padding:0; font:inherit; cursor:pointer; text-decoration:underline; } .wl.dead { color:var(--mut); cursor:default; text-decoration:none; }
 .task { color:var(--mut); }
 @media (min-width: 1000px) { #note { left:auto; width:min(560px,45vw); border-left:1px solid var(--line); box-shadow:-8px 0 30px #0003; } }
+
+.act { background:none; border:1px solid var(--line); color:var(--mut); border-radius:8px; padding:1px 8px; margin-left:6px; font:inherit; font-size:.75rem; cursor:pointer; } .act:hover { color:var(--fg); border-color:var(--acc); }
+div.card { cursor:pointer; }

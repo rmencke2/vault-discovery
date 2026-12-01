@@ -5,9 +5,17 @@ Fast search, a daily digest and an MCP endpoint over an Obsidian vault. One Node
 
 - **Search** (as you type): typo- and prefix-tolerant, ranks title/tag/heading hits above body hits, favours
   recent notes. Operators: `tag:work`, `folder:projects`, `after:2026-01-01`, `before:…`, `"exact phrase"`, `-exclude`.
-- **Today** screen (what Obsidian won't tell you): overdue and due-this-week tasks (`📅 2026-12-03`, `due:: …`),
-  frontmatter reminders (`due`, `review`, `renewal`, `expires`…), open tasks from recent notes, stale tasks,
-  recently edited, on this day (daily notes named `YYYY-MM-DD`), and old well-linked notes worth revisiting.
+- **Today** screen, built to answer "what should I look at?" rather than "what did I touch last?":
+  - **Needs your attention** is one ranked list: tasks overdue (up to 90 days) or due this week, frontmatter reminders
+    (`due`, `review`, `renewal`, `expires`…), dates written in note text (`2026-12-04`, `4 Dec 2026`, `Dec 4, 2026`,
+    `04.12.2026`; a year is required), flagged tasks (⏫ 🔼 🔺, `urgent`, `asap`, `#p1`), bullets under headings like
+    *Next steps* / *Action items* / *Follow up* in notes from the last 30 days, and "waiting on…" / "follow up" lines.
+    At most 3 items per note. **Snooze** hides an item for 7 days, **Dismiss** for good.
+  - **Active topics**, **where open tasks are piling up** (recent notes only), **important notes with open loops**
+    (well linked, untouched for 60+ days), recent notes, on this day, and a few old notes worth revisiting.
+  - It doesn't trust file edit times blindly: a note's date comes from `YYYY-MM-DD` in its name, then `updated` /
+    `date` / `created` properties, then its edit time, unless that day is a bulk touch (a sync or import stamping
+    many notes at once). No AI calls; everything is computed from your own notes.
 - **Note view** with clickable `[[links]]`, backlinks and related notes.
 - **MCP** at `/mcp`: `search_notes`, `read_note`, `related_notes`, `daily_digest`, `list_tasks`, `list_tags`.
 
@@ -39,6 +47,15 @@ Remove it with `./scripts/install-launchd.sh --uninstall`. If you move the repo 
 If the logs show `EPERM`/"operation not permitted" and the vault is in Documents, Desktop or iCloud Drive,
 macOS is blocking `node` from reading it: System Settings → Privacy & Security → Full Disk Access → add the
 `node` binary (`which node`), then `launchctl kickstart -k gui/$(id -u)/com.vault-discovery`.
+
+## The access token
+
+It is a long-lived password, not a one-time code. It lives in `~/.config/vault-discovery/token` (readable only by you).
+Each browser asks for it once and remembers it. Keep a copy in your password manager (needed for your phone and other
+computers, and for the MCP command). Lost it? `cat ~/.config/vault-discovery/token`. To rotate it:
+`rm ~/.config/vault-discovery/token && launchctl kickstart -k gui/$(id -u)/com.vault-discovery`, then `cat` the new one
+and sign in again everywhere. Snoozed and dismissed items are kept in `~/.config/vault-discovery/state.json`
+(delete it to bring everything back); nothing is ever written to the vault.
 
 ## Security model
 

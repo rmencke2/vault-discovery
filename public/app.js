@@ -15,7 +15,7 @@ function h(tag, props = {}, ...kids) {
 }
 
 async function api(path, opts = {}) {
-  const r = await fetch(path, { ...opts, headers: { Authorization: `Bearer ${token}` } });
+  const r = await fetch(path, { ...opts, headers: { Authorization: `Bearer ${token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
   if (r.status === 401) { token = ''; localStorage.removeItem('vd_token'); login('Token rejected — try again.'); throw new Error('auth'); }
   if (!r.ok) throw new Error(String(r.status));
   return r.json();
@@ -59,22 +59,40 @@ function taskCard(k, today) {
 
 function section(title, items, render) { return items?.length ? [h('h2', {}, title), items.map(render)] : []; }
 
+function attentionCard(it) {
+  const card = h('div', { class: 'card', role: 'button', tabindex: '0', onclick: () => openNote(it.path) });
+  const hide = (days) => async (e) => {
+    e.stopPropagation();
+    try { await api('/api/dismiss', { method: 'POST', body: JSON.stringify({ key: it.key, days }) }); card.remove(); } catch { /* handled */ }
+  };
+  card.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === card) openNote(it.path); });
+  card.append(
+    h('div', { class: 'row' }, h('span', {}, it.text), h('span', { class: 'due' + (/overdue|passed|today|tomorrow/.test(it.label) ? ' over' : '') }, it.label)),
+    h('div', { class: 'row' }, h('span', { class: 'p' }, it.note),
+      h('span', {}, h('button', { class: 'act', title: 'Hide for a week', onclick: hide(7) }, 'Snooze'),
+        h('button', { class: 'act', title: 'Never show this again', onclick: hide(null) }, 'Dismiss'))));
+  return card;
+}
+
 async function today() {
   sel = -1;
   try {
     const d = await api('/api/digest');
     const s = d.stats;
-    put(main, 
-      h('div', { class: 'stats' }, `${s.notes} notes · ${s.tags} tags · ${s.openTasks} open tasks · ${s.orphans} unlinked`),
-      section('Overdue', d.overdue, (k) => taskCard(k, d.today)),
-      section('Due this week', d.dueSoon, (k) => taskCard(k, d.today)),
-      section('Reminders', d.reminders, (r) => h('button', { class: 'card', onclick: () => openNote(r.path) },
-        h('div', { class: 'row' }, h('span', { class: 't' }, r.note), h('span', { class: 'due' + (r.inDays < 0 ? ' over' : '') }, `${r.key} · ${r.date}`)))),
-      section('Open tasks from recent notes', d.openRecent, (k) => taskCard(k, d.today)),
-      section('Recently edited', d.recent, (n) => noteCard(n)),
+    put(main,
+      h('div', { class: 'stats' }, `${s.notes} notes · ${s.tags} tags · ${s.openTasks} open tasks` + (s.overdueOld ? ` · ${s.overdueOld} overdue for 90+ days (not shown)` : '')),
+      s.bulkTouchedNotes > s.notes * 0.2 ? h('div', { class: 'p' }, 'Many notes share one edit date (sync or import), so recency uses dates in note names and properties instead.') : null,
+      d.attention.length ? section('Needs your attention', d.attention, attentionCard) : [h('h2', {}, 'Needs your attention'), h('div', { class: 'empty' }, 'Nothing urgent found. Add due dates (📅 2026-12-03) or an “Action items” heading to notes and they will show up here.')],
+      section('Active topics (last 30 days)', d.threads, (t) => h('button', { class: 'card', onclick: () => { qEl.value = `tag:${t.tag}`; search(); } },
+        h('div', { class: 'row' }, h('span', { class: 't' }, `#${t.tag}`), h('span', { class: 'p' }, `${t.count} notes`)), h('div', { class: 'p' }, `latest: ${t.latest.title}`))),
+      section('Where open tasks are piling up', d.piles, (p) => h('button', { class: 'card', onclick: () => openNote(p.path) },
+        h('div', { class: 'row' }, h('span', { class: 't' }, p.title), h('span', { class: 'due' }, `${p.count} open`)))),
+      section('Important notes with open loops', d.openLoops, (p) => h('button', { class: 'card', onclick: () => openNote(p.path) },
+        h('div', { class: 'row' }, h('span', { class: 't' }, p.title), h('span', { class: 'due' }, `${p.openTasks} open`)),
+        h('div', { class: 'p' }, `linked from ${p.linkedFrom} notes · not touched in a while`))),
+      section('Recent', d.recent, (n) => noteCard(n)),
       section('On this day', d.onThisDay, (n) => noteCard(n)),
-      section('Worth revisiting', d.resurface, (n) => noteCard(n)),
-      section('Stale tasks (untouched 60+ days)', d.staleTasks, (k) => taskCard(k, d.today)));
+      section('Worth revisiting', d.resurface, (n) => noteCard(n)));
   } catch (e) { if (e.message !== 'auth') put(main, h('div', { class: 'empty' }, 'Could not load the digest.')); }
 }
 

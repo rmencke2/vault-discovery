@@ -28,14 +28,24 @@ export function loadToken(env = process.env) {
   return { token, created: true, file };
 }
 
-export async function createServer({ vaultPath, token, allowedHosts = [], refreshMs = 60_000 }) {
+export async function createServer({ vaultPath, token, allowedHosts = [], refreshMs = 60_000, stateFile = null }) {
   const vault = new Vault(vaultPath);
   let index;
   const rebuild = async () => { if (await vault.refresh() || !index) index = new SearchIndex(vault.all()); };
   await rebuild();
   const timer = refreshMs ? setInterval(() => rebuild().catch(() => {}), refreshMs) : null;
   timer?.unref();
-  const ctx = { state: () => ({ vault, index }) };
+  // Snoozed/dismissed attention items live in a small state file next to the token — never in the vault.
+  let dismissed = new Map();
+  if (stateFile) { try { dismissed = new Map(Object.entries(JSON.parse(fs.readFileSync(stateFile, 'utf8')).dismissed ?? {}).map(([k, v]) => [k, v === null ? Infinity : v])); } catch { /* none yet */ } }
+  const saveState = () => {
+    if (!stateFile) return;
+    const obj = {}; for (const [k, v] of dismissed) obj[k] = v === Infinity ? null : v;
+    fs.mkdirSync(path.dirname(stateFile), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(stateFile + '.tmp', JSON.stringify({ dismissed: obj }), { mode: 0o600 });
+    fs.renameSync(stateFile + '.tmp', stateFile);
+  };
+  const ctx = { state: () => ({ vault, index }), dismissed: () => dismissed };
 
   const tokenHash = sha(token);
   const hosts = new Set(['localhost', '127.0.0.1', '[::1]', ...allowedHosts.map((h) => h.toLowerCase())]);
@@ -102,12 +112,20 @@ export async function createServer({ vaultPath, token, allowedHosts = [], refres
       }
 
       if (req.method === 'POST' && url.pathname === '/api/reindex') { await rebuild(); return send(res, 200, { notes: vault.notes.size }); }
+      if (req.method === 'POST' && url.pathname === '/api/dismiss') {
+        let b; try { b = await readJson(req); } catch { return send(res, 400, { error: 'bad json' }); }
+        if (typeof b?.key !== 'string' || !/^[a-f0-9]{12}$/.test(b.key)) return send(res, 400, { error: 'bad key' });
+        const days = Number(b.days);
+        dismissed.set(b.key, days >= 1 && days <= 365 ? Date.now() + days * 864e5 : Infinity);
+        saveState();
+        return send(res, 200, { ok: true });
+      }
       if (req.method !== 'GET') return send(res, 405, { error: 'method not allowed' });
       const q = url.searchParams;
       const { index: ix } = ctx.state();
       switch (url.pathname) {
         case '/api/search': return send(res, 200, ix.search((q.get('q') ?? '').slice(0, 300), { limit: Math.min(50, Number(q.get('limit')) || 25) }));
-        case '/api/digest': return send(res, 200, buildDigest(vault.all(), ix));
+        case '/api/digest': return send(res, 200, buildDigest(vault.all(), ix, undefined, undefined, dismissed));
         case '/api/tags': return send(res, 200, ix.tags());
         case '/api/note': {
           const p = vault.safePath(q.get('path'));
@@ -130,7 +148,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const host = process.env.HOST || '127.0.0.1';
   const port = Number(process.env.PORT || 47821);
   const allowedHosts = (process.env.ALLOWED_HOSTS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  const { server, vault } = await createServer({ vaultPath, token, allowedHosts });
+  const { server, vault } = await createServer({ vaultPath, token, allowedHosts, stateFile: process.env.VAULT_STATE_FILE || path.join(os.homedir(), '.config', 'vault-discovery', 'state.json') });
   server.on('error', (e) => {
     console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use by another app. Pick a free one: PORT=51234 node server.mjs` : e.message);
     process.exit(1);
